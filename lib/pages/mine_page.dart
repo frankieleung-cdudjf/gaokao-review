@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import '../main.dart';
+import '../data.dart';
 import '../services/download_service.dart';
 import 'playlist_sync_page.dart';
 
@@ -22,12 +23,12 @@ class MinePage extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
               child: Row(
                 children: [
-                  CircleAvatar(radius: 30, backgroundColor: AppColors.redSoft, child: Icon(Icons.person, color: AppColors.red, size: 30)),
+                  CircleAvatar(radius: 30, backgroundColor: AppColors.surface2, child: Icon(Icons.person, color: AppColors.red, size: 30)),
                   SizedBox(width: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('未登录', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      Text('未登录', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
                       SizedBox(height: 4),
                       Text('登录后同步你的歌单', style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
                     ],
@@ -42,8 +43,16 @@ class MinePage extends StatelessWidget {
               _tile(Icons.download_outlined, '下载管理', () {
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DownloadPage()));
               }),
-              _tile(Icons.favorite_border, '我的收藏', () {}),
-              _tile(Icons.queue_music, '最近播放', () {}),
+              _tile(Icons.favorite_border, '我的收藏', () {
+                audioService.playQueue(SongLibrary.exclusive, 0);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('已播放「我的收藏」队列'), duration: Duration(seconds: 2)));
+              }),
+              _tile(Icons.queue_music, '最近播放', () {
+                audioService.playQueue(SongLibrary.recent, 0);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('已播放「最近播放」队列'), duration: Duration(seconds: 2)));
+              }),
             ]),
             const SizedBox(height: 16),
             _group([
@@ -60,13 +69,13 @@ class MinePage extends StatelessWidget {
 
   Widget _group(List<Widget> children) => Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
         child: Column(children: children),
       );
 
   Widget _tile(IconData icon, String label, VoidCallback onTap) => ListTile(
         leading: Icon(icon, color: AppColors.red, size: 22),
-        title: Text(label, style: const TextStyle(fontSize: 14)),
+        title: Text(label, style: const TextStyle(fontSize: 14, color: Colors.white)),
         trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textGrey),
         onTap: onTap,
       );
@@ -103,10 +112,10 @@ class _DownloadPageState extends State<DownloadPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('下载管理'),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.arrow_back, color: AppColors.textDark), onPressed: () => Navigator.pop(context)),
-        actions: [IconButton(icon: const Icon(Icons.refresh, color: AppColors.textDark), onPressed: _load)],
+        leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.pop(context)),
+        actions: [IconButton(icon: const Icon(Icons.refresh, color: Colors.white), onPressed: _load)],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: AppColors.red))
@@ -123,7 +132,7 @@ class _DownloadPageState extends State<DownloadPage> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       child: ListTile(
                         leading: const CircleAvatar(backgroundColor: AppColors.redSoft, child: Icon(Icons.audiotrack, color: AppColors.red)),
-                        title: Text(name, style: const TextStyle(fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(name, style: const TextStyle(fontSize: 13, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text('已下载 · $size MB', style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
                         trailing: IconButton(
                           icon: const Icon(Icons.ios_share, color: AppColors.red),
@@ -151,17 +160,17 @@ class StoragePage extends StatelessWidget {
       _RowData('网络缓存', '4.3 MB'),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('存储空间'), backgroundColor: Colors.white, elevation: 0, leading: IconButton(icon: const Icon(Icons.arrow_back, color: AppColors.textDark), onPressed: () => Navigator.pop(context))),
+      appBar: AppBar(title: const Text('存储空间'), backgroundColor: AppColors.surface, elevation: 0, leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.pop(context))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('iPhone', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                const Text('本机存储', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
                 const SizedBox(height: 6),
                 const Text('已用 253.36 GB，共 255.36 GB', style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
                 const SizedBox(height: 10),
@@ -172,9 +181,9 @@ class StoragePage extends StatelessWidget {
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
             child: Column(
-              children: rows.map((r) => ListTile(title: Text(r.label, style: const TextStyle(fontSize: 13)), trailing: Text(r.value, style: const TextStyle(fontSize: 12, color: AppColors.textGrey)))).toList(),
+              children: rows.map((r) => ListTile(title: Text(r.label, style: const TextStyle(fontSize: 13, color: Colors.white)), trailing: Text(r.value, style: const TextStyle(fontSize: 12, color: AppColors.textGrey)))).toList(),
             ),
           ),
         ],

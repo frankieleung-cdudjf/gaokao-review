@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../main.dart';
 
 class SettingsSheet extends StatefulWidget {
@@ -25,6 +26,12 @@ class _SettingsSheetState extends State<SettingsSheet> {
     '波点音乐': Color(0xFF6B7280),
   };
 
+  void _hint(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), duration: const Duration(seconds: 2)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DraggableScrollableSheet(
@@ -33,7 +40,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       minChildSize: 0.5,
       builder: (_, controller) => Container(
         decoration: const BoxDecoration(
-          color: AppColors.bg,
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -42,13 +49,13 @@ class _SettingsSheetState extends State<SettingsSheet> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
               child: Row(
                 children: [
-                  const Text('设置', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  const Text('设置', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
                   const Spacer(),
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                      decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(18)),
                       child: const Text('完成', style: TextStyle(fontSize: 13, color: AppColors.red, fontWeight: FontWeight.w600)),
                     ),
                   ),
@@ -61,7 +68,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
                   Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                    decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(18)),
                     padding: const EdgeInsets.all(10),
                     child: Column(
                       children: _sources.keys.map((name) {
@@ -99,18 +106,24 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   ),
                   const SizedBox(height: 16),
                   _menuGroup([
-                    _menuTile(Icons.login, '登录账号', () {}),
-                    _menuTile(Icons.ios_share, '导出登录数据到剪贴板', () {}),
-                    _menuTile(Icons.content_paste, '从剪贴板导入登录数据', () {}),
+                    _menuTile(Icons.login, '登录账号', () => _hint('音源登录需在「自定义源管理」中配置合规音源后使用')),
+                    _menuTile(Icons.ios_share, '导出配置到剪贴板', () async {
+                      await Clipboard.setData(ClipboardData(text: ' Melody 音源配置：\n' + _sources.entries.map((e) => '${e.key}: ${e.value ? "启用" : "停用"}').join('\n')));
+                      _hint('配置已复制到剪贴板');
+                    }),
+                    _menuTile(Icons.content_paste, '从剪贴板导入配置', () async {
+                      final data = await Clipboard.getData(Clipboard.kTextPlain);
+                      _hint(data?.text?.isNotEmpty == true ? '已读取剪贴板内容，请在音源管理中配置' : '剪贴板为空');
+                    }),
                   ]),
                   const SizedBox(height: 16),
                   _menuGroup([
-                    _menuTile(Icons.tune, '通用', () {}),
+                    _menuTile(Icons.tune, '通用', () => _hint('通用设置：深色主题、Apple Music 风格')),
                     _menuSwitch('AutoMix', true),
                     _menuTile(Icons.source, '自定义源管理', () {
                       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SourceManagePage()));
                     }),
-                    _menuTile(Icons.extension, '插件', () {}),
+                    _menuTile(Icons.extension, '插件', () => _hint('插件功能需接入合规音源后开放')),
                   ]),
                   const SizedBox(height: 20),
                 ],
@@ -123,13 +136,13 @@ class _SettingsSheetState extends State<SettingsSheet> {
   }
 
   Widget _menuGroup(List<Widget> children) => Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(18)),
         child: Column(children: children),
       );
 
   Widget _menuTile(IconData icon, String label, VoidCallback onTap) => ListTile(
         leading: Icon(icon, color: AppColors.red, size: 20),
-        title: Text(label, style: const TextStyle(fontSize: 13)),
+        title: Text(label, style: const TextStyle(fontSize: 13, color: Colors.white)),
         trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textGrey),
         onTap: onTap,
       );
@@ -138,7 +151,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     bool value = initial;
     return StatefulBuilder(builder: (context, setS) => ListTile(
       leading: const Icon(Icons.auto_awesome, color: AppColors.red, size: 20),
-      title: Text(label, style: const TextStyle(fontSize: 13)),
+      title: Text(label, style: const TextStyle(fontSize: 13, color: Colors.white)),
       trailing: Switch(value: value, onChanged: (v) => setS(() => value = v), activeColor: AppColors.red),
     ));
   }
@@ -172,7 +185,7 @@ class _SourceManagePageState extends State<SourceManagePage> {
           ..._items.map((s) => StatefulBuilder(builder: (context, setS) => Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
             child: Row(
               children: [
                 Expanded(
@@ -190,9 +203,15 @@ class _SourceManagePageState extends State<SourceManagePage> {
             ),
           ))),
           const SizedBox(height: 10),
-          ListTile(leading: const Icon(Icons.wifi_find, color: AppColors.red), title: const Text('检测延迟', style: TextStyle(fontSize: 13)), onTap: () {}),
-          ListTile(leading: const Icon(Icons.folder_open, color: AppColors.red), title: const Text('本地导入', style: TextStyle(fontSize: 13)), onTap: () {}),
-          ListTile(leading: const Icon(Icons.link, color: AppColors.red), title: const Text('在线导入', style: TextStyle(fontSize: 13)), onTap: () {}),
+          ListTile(leading: const Icon(Icons.wifi_find, color: AppColors.red), title: const Text('检测延迟', style: TextStyle(fontSize: 13, color: Colors.white)), onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('音源连通性检测：需配置音源接口后可用'), duration: Duration(seconds: 2)));
+          }),
+          ListTile(leading: const Icon(Icons.folder_open, color: AppColors.red), title: const Text('本地导入', style: TextStyle(fontSize: 13, color: Colors.white)), onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('本地导入：请选择合规的音源配置文件'), duration: Duration(seconds: 2)));
+          }),
+          ListTile(leading: const Icon(Icons.link, color: AppColors.red), title: const Text('在线导入', style: TextStyle(fontSize: 13, color: Colors.white)), onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('在线导入：请输入合规音源地址'), duration: Duration(seconds: 2)));
+          }),
         ],
       ),
     );

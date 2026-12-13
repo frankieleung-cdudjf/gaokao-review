@@ -49,9 +49,9 @@ class _PlaylistSyncPageState extends State<PlaylistSyncPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('歌单同步'),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.arrow_back, color: AppColors.textDark), onPressed: () => Navigator.pop(context)),
+        leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.pop(context)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -60,37 +60,37 @@ class _PlaylistSyncPageState extends State<PlaylistSyncPage> {
           children: [
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(14)),
               child: const Text(
                 '粘贴各平台歌单分享链接，同步歌单列表（仅歌名/歌手等公开信息）。播放由已启用的音源提供，音源未覆盖的歌曲会置灰。全程不下载、不传播受版权保护的音频文件。',
-                style: TextStyle(fontSize: 11, color: Color(0xFF9A6B00), height: 1.5),
+                style: TextStyle(fontSize: 11, color: Colors.white70, height: 1.5),
               ),
             ),
             const SizedBox(height: 16),
-            const Text('选择平台', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text('选择平台', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
             const SizedBox(height: 10),
             Wrap(
               spacing: 10,
               children: _platforms.map((p) {
                 final active = p == _platform;
                 return ChoiceChip(
-                  label: Text(p, style: TextStyle(fontSize: 12, color: active ? Colors.white : AppColors.textDark)),
+                  label: Text(p, style: TextStyle(fontSize: 12, color: active ? Colors.white : Colors.white70)),
                   selected: active,
                   selectedColor: _platformColors[p],
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppColors.surface,
                   onSelected: (_) => setState(() => _platform = p),
                 );
               }).toList(),
             ),
             const SizedBox(height: 16),
-            const Text('歌单链接', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text('歌单链接', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
             const SizedBox(height: 10),
             TextField(
               controller: _link,
               decoration: InputDecoration(
                 hintText: '粘贴 ${_platform} 歌单分享链接',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppColors.surface2,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
@@ -108,14 +108,14 @@ class _PlaylistSyncPageState extends State<PlaylistSyncPage> {
             if (_synced) ...[
               Row(
                 children: [
-                  const Text('同步结果', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  const Text('同步结果', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
                   const Spacer(),
                   Text('可播放 $covered / ${_result.length}', style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
                 ],
               ),
               const SizedBox(height: 10),
               Container(
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
                 child: Column(
                   children: _result.map((s) => _songRow(s)).toList(),
                 ),
@@ -134,12 +134,12 @@ class _PlaylistSyncPageState extends State<PlaylistSyncPage> {
   Widget _songRow(_SyncSong s) {
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: s.covered ? AppColors.redSoft : const Color(0xFFEFEFF2),
+        backgroundColor: s.covered ? AppColors.redSoft : AppColors.surface2,
         child: Icon(Icons.music_note, color: s.covered ? AppColors.red : Colors.grey, size: 18),
       ),
       title: Text(
         s.title,
-        style: TextStyle(fontSize: 13, color: s.covered ? AppColors.textDark : Colors.grey),
+        style: TextStyle(fontSize: 13, color: s.covered ? Colors.white : Colors.grey),
       ),
       subtitle: Text(
         s.artist,
@@ -149,11 +149,21 @@ class _PlaylistSyncPageState extends State<PlaylistSyncPage> {
           ? const Icon(Icons.play_circle_outline, color: AppColors.red, size: 22)
           : Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: const Color(0xFFEFEFF2), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(10)),
               child: const Text('音源未覆盖', style: TextStyle(fontSize: 9, color: Colors.grey)),
             ),
       onTap: s.covered
-          ? () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('播放 ${s.title}')))
+          ? () {
+              // 真实播放：优先匹配曲库同名歌曲，否则用可播放的示例音源构造。
+              final matched = SongLibrary.all.indexWhere((x) => x.title == s.title);
+              final song = matched >= 0
+                  ? SongLibrary.all[matched]
+                  : Song(title: s.title, artist: s.artist, album: '同步歌单', duration: '--:--',
+                      coverColor: const Color(0xFF6C7A89), emoji: '🎵',
+                      audioUrl: '${kAudioBase}1.mp3', lyrics: kLyricsA);
+              audioService.playSong(song);
+              Navigator.of(context).pop(); // 回到主界面，播放条已更新
+            }
           : null,
     );
   }
