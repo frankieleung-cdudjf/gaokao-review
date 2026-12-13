@@ -1,52 +1,73 @@
 import 'package:flutter/material.dart';
+import 'data.dart';
 import 'pages/home_page.dart';
-import 'pages/exercises_page.dart';
-import 'pages/textbooks_page.dart';
-import 'pages/profile_page.dart';
+import 'pages/explore_page.dart';
+import 'pages/mine_page.dart';
+import 'widgets/mini_player.dart';
+import 'pages/player_page.dart';
+import 'pages/settings_sheet.dart';
 
-void main() {
-  runApp(const GaokaoApp());
+void main() => runApp(const MelodyApp());
+
+class AppColors {
+  static const red = Color(0xFFE8443F);
+  static const redSoft = Color(0xFFFFE9E7);
+  static const pink = Color(0xFFFFD9D6);
+  static const bg = Color(0xFFF7F7F9);
+  static const textDark = Color(0xFF1C1C1E);
+  static const textGrey = Color(0xFF9A9AA2);
+  static const card = Colors.white;
 }
 
-/// 全局主题与颜色
-class AppTheme {
-  static const Color bg = Color(0xFFF3F5FB);
-  static const Color primary = Color(0xFF5B7CFA);
-  static const Color primarySoft = Color(0xFFDDE6FF);
-  static const Color textDark = Color(0xFF1E2133);
-  static const Color textGrey = Color(0xFF9AA0B5);
-  static const Color card = Colors.white;
-
-  static ThemeData get theme => ThemeData(
-        useMaterial3: false,
-        fontFamily: '.SF Pro Display',
-        primaryColor: primary,
-        scaffoldBackgroundColor: bg,
-        colorScheme: ColorScheme.fromSeed(seedColor: primary),
-        pageTransitionsTheme: const PageTransitionsTheme(
-          builders: {
-            TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
-            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          },
-        ),
-      );
-}
-
-class GaokaoApp extends StatelessWidget {
-  const GaokaoApp({Key? key}) : super(key: key);
+class MelodyApp extends StatelessWidget {
+  const MelodyApp({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '高中理科核心提分复习系统',
+      title: '旋律 · 音乐聚合',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.theme,
+      theme: ThemeData(
+        primaryColor: AppColors.red,
+        scaffoldBackgroundColor: AppColors.bg,
+        fontFamily: '.SF Pro Display',
+        splashFactory: NoSplash.splashFactory,
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: ZoomPageTransitionsBuilder(),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          },
+        ),
+      ),
       home: const MainShell(),
     );
   }
 }
 
-/// 底部 4 个 Tab 的主壳
+/// 播放状态（跨页面共享）
+class PlayerState extends InheritedWidget {
+  final Song current;
+  final bool playing;
+  final VoidCallback onTogglePlay;
+  final Function(Song) onPlaySong;
+
+  const PlayerState({
+    Key? key,
+    required this.current,
+    required this.playing,
+    required this.onTogglePlay,
+    required this.onPlaySong,
+    required Widget child,
+  }) : super(key: key, child: child);
+
+  static PlayerState of(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<PlayerState>()!;
+  }
+
+  @override
+  bool updateShouldNotify(PlayerState old) => current != old.current || playing != old.playing;
+}
+
 class MainShell extends StatefulWidget {
   const MainShell({Key? key}) : super(key: key);
 
@@ -55,182 +76,100 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _currentIndex = 0;
-  final List<Widget> _pages = const [
-    HomePage(),
-    ExercisesPage(),
-    TextbooksPage(),
-    ProfilePage(),
-  ];
+  int _tab = 0;
+  Song _current = SongLibrary.all.first;
+  bool _playing = false;
 
-  void _onTab(int index) {
-    setState(() => _currentIndex = index);
+  void _openPlayer() {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        fullscreenDialog: true,
+        transitionsBuilder: (_, anim, __, child) =>
+            SlideTransition(position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(anim), child: child),
+        pageBuilder: (_, __, ___) => const PlayerPage(),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.bg,
-      body: IndexedStack(index: _currentIndex, children: _pages),
-      bottomNavigationBar: _buildBottomBar(),
+    return PlayerState(
+      current: _current,
+      playing: _playing,
+      onTogglePlay: () => setState(() => _playing = !_playing),
+      onPlaySong: (song) => setState(() {
+        _current = song;
+        _playing = true;
+      }),
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            HomePage(onOpenPlayer: _openPlayer),
+            ExplorePage(onOpenPlayer: _openPlayer),
+            MinePage(onOpenSettings: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => const SettingsSheet(),
+              );
+            }),
+          ],
+        ),
+        bottomNavigationBar: _buildBottom(),
+      ),
     );
   }
 
-  Widget _buildBottomBar() {
-    final items = [
-      _NavItem(Icons.home_rounded, '首页'),
-      _NavItem(Icons.edit_note_rounded, '习题'),
-      _NavItem(Icons.menu_book_rounded, '教材'),
-      _NavItem(Icons.person_outline_rounded, '我的'),
+  Widget _buildBottom() {
+    final tabs = [
+      _TabDef(Icons.home_rounded, '首页'),
+      _TabDef(Icons.explore_outlined, '探索'),
+      _TabDef(Icons.account_circle_outlined, '我的'),
     ];
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.92),
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: List.generate(items.length, (i) {
-          final bool active = i == _currentIndex;
-          return GestureDetector(
-            onTap: () => _onTab(i),
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: active ? AppTheme.primarySoft : Colors.transparent,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(items[i].icon,
-                      size: 22,
-                      color: active ? AppTheme.primary : AppTheme.textGrey),
-                  const SizedBox(height: 3),
-                  Text(
-                    items[i].label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: active ? AppTheme.primary : AppTheme.textGrey,
-                      fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-}
-
-class _NavItem {
-  final IconData icon;
-  final String label;
-  const _NavItem(this.icon, this.label);
-}
-
-/// 页面顶部大标题（液态玻璃风格留白）
-class PageHeader extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final Widget? trailing;
-  const PageHeader({
-    Key? key,
-    required this.title,
-    this.subtitle,
-    this.trailing,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 16, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 27,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.textDark,
-                    height: 1.25,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    subtitle!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textGrey,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (trailing != null) trailing!,
-        ],
-      ),
-    );
-  }
-}
-
-/// 通用玻璃卡片
-class GlassCard extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry? padding;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  const GlassCard({
-    Key? key,
-    required this.child,
-    this.padding,
-    this.onTap,
-    this.onLongPress,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, -4))],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MiniPlayer(onTap: _openPlayer),
+          SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 56,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: List.generate(tabs.length, (i) {
+                  final active = i == _tab;
+                  return GestureDetector(
+                    onTap: () => setState(() => _tab = i),
+                    behavior: HitTestBehavior.opaque,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(tabs[i].icon, size: 24, color: active ? AppColors.red : AppColors.textGrey),
+                        const SizedBox(height: 2),
+                        Text(tabs[i].label, style: TextStyle(fontSize: 10, color: active ? AppColors.red : AppColors.textGrey)),
+                      ],
+                    ),
+                  );
+                }),
+              ),
+            ),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Padding(padding: padding ?? const EdgeInsets.all(16), child: child),
-        ),
-      ),
     );
   }
+}
+
+class _TabDef {
+  final IconData icon;
+  final String label;
+  const _TabDef(this.icon, this.label);
 }

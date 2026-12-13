@@ -1,136 +1,131 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
+import '../data.dart';
 
-class HomePage extends StatefulWidget {
-  const HomePage({Key? key}) : super(key: key);
-
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  // 打卡状态（演示用，真机可接本地存储）
-  bool _checkedIn = false;
-  int _mastered = 0;
-
-  final List<_Subject> _subjects = [
-    _Subject('物理', 0, 868, Icons.bolt, const Color(0xFF5B7CFA), const Color(0xFFE8EDFF)),
-    _Subject('数学', 1, 463, Icons.show_chart, const Color(0xFF8B7CF6), const Color(0xFFEFEAFF)),
-    _Subject('化学', 0, 360, Icons.science, const Color(0xFF34B79A), const Color(0xFFE2F6EF)),
-    _Subject('生物', 0, 503, Icons.eco, const Color(0xFFF5845A), const Color(0xFFFFEBE3)),
-    _Subject('地理', 0, 309, Icons.public, const Color(0xFF9AA5B5), const Color(0xFFEEF1F5), comingSoon: true),
-  ];
-
-  void _onCheckIn() {
-    setState(() {
-      _checkedIn = !_checkedIn;
-      _mastered = _checkedIn ? 10 : 0;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(_checkedIn ? '打卡成功！今日目标 10 个考点' : '已取消打卡'),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
+class HomePage extends StatelessWidget {
+  final VoidCallback onOpenPlayer;
+  const HomePage({Key? key, required this.onOpenPlayer}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
+      bottom: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 100),
+        padding: const EdgeInsets.only(bottom: 130),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PageHeader(
-              title: '高中理科核心提分复习系统',
-              subtitle: '新疆新高考 3+1+2 | 物理方向',
-              trailing: Container(
-                margin: const EdgeInsets.only(top: 2),
-                child: CircleAvatar(
-                  backgroundColor: Colors.white,
-                  radius: 20,
-                  child: Icon(Icons.add, color: AppTheme.primary, size: 22),
-                ),
-              ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
+              child: Text('推荐', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.textDark)),
             ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: 1.18,
-                children: _subjects.map((s) => _buildSubjectCard(s)).toList(),
-              ),
-            ),
-            const SizedBox(height: 26),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                '今日学习',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textDark),
-              ),
+              child: Text('专属精选推荐', style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
             ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildTodayCard(),
-            ),
+            const SizedBox(height: 16),
+            _buildBannerCarousel(),
+            const SizedBox(height: 24),
+            _buildModeGrid(context),
+            const SizedBox(height: 28),
+            _buildSection(context, '近期热播', SongLibrary.recent),
+            _buildSection(context, '专属好歌', SongLibrary.exclusive),
+            _buildSection(context, '新歌速递', SongLibrary.newSongs),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSubjectCard(_Subject s) {
-    final double progress = s.total == 0 ? 0 : s.done / s.total;
-    return GlassCard(
-      onTap: () {
-        if (s.comingSoon) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('地理模块即将上线，敬请期待'),
-                duration: Duration(seconds: 2)),
-          );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('进入「${s.name}」— 共 ${s.total} 个知识点'),
-                duration: const Duration(seconds: 2)),
-          );
-        }
-      },
+  Widget _buildBannerCarousel() {
+    return SizedBox(
+      height: 150,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: 2,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (_, i) => ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            width: 260,
+            decoration: BoxDecoration(
+              gradient: i == 0
+                  ? const LinearGradient(colors: [Color(0xFFD8D8DC), Color(0xFFF0F0F2)])
+                  : const LinearGradient(colors: [Color(0xFF2B2B2B), Color(0xFF4A4A4A)]),
+            ),
+            child: Stack(
+              children: [
+                if (i == 1)
+                  const Positioned(right: -10, top: 10, child: Text('🦋', style: TextStyle(fontSize: 100))),
+                Positioned(
+                  left: 18,
+                  bottom: 18,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (i == 1) const Text('专属推荐', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                      Text(i == 1 ? '每日推荐' : '为你精选', style: TextStyle(color: i == 1 ? Colors.white : AppColors.textDark, fontSize: 17, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModeGrid(BuildContext context) {
+    final modes = [
+      _Mode('私人漫游', Icons.explore, Colors.green),
+      _Mode('睡眠模式', Icons.nightlight_round, Colors.indigo),
+      _Mode('氛围', Icons.waves, Colors.blue),
+      _Mode('解压', Icons.self_improvement, Colors.orange),
+      _Mode('运动', Icons.directions_run, Colors.red),
+      _Mode('驾驶', Icons.drive_eta, Colors.teal),
+      _Mode('学习', Icons.school, Colors.deepPurple),
+      _Mode('亲子', Icons.child_care, Colors.pink),
+      _Mode('工作', Icons.work, Colors.blueGrey),
+      _Mode('Bar', Icons.local_bar, Colors.amber),
+      _Mode('Electro', Icons.audiotrack, Colors.cyan),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: s.comingSoon ? const Color(0xFFEEF1F5) : s.bg,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(s.icon, color: s.comingSoon ? const Color(0xFFB7BEC9) : s.color, size: 24),
-          ),
+          Row(children: [Icon(Icons.music_note, size: 16, color: AppColors.textDark), SizedBox(width: 6), Text('听歌模式', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))]),
           const SizedBox(height: 14),
-          Text(s.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.textDark)),
-          const SizedBox(height: 4),
-          Text(
-            s.comingSoon ? '即将上线' : '已完成 ${s.done} / ${s.total} 个知识点',
-            style: const TextStyle(fontSize: 11, color: AppTheme.textGrey),
-          ),
-          const Spacer(),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress,
-              backgroundColor: const Color(0xFFEEF0F5),
-              valueColor: AlwaysStoppedAnimation<Color>(s.comingSoon ? const Color(0xFFD8DDE6) : s.color),
-              minHeight: 5,
+          SizedBox(
+            height: 130,
+            child: GridView.count(
+              crossAxisCount: 6,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.85,
+              children: modes.map((m) {
+                return GestureDetector(
+                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('进入「${m.name}」模式'), duration: const Duration(seconds: 1))),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [m.color.withOpacity(0.9), m.color.withOpacity(0.6)]),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(m.icon, color: Colors.white, size: 22),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(m.name, style: const TextStyle(fontSize: 9, color: AppColors.textDark), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ],
+                  ),
+                );
+              }).toList(),
             ),
           ),
         ],
@@ -138,67 +133,58 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildTodayCard() {
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(18, 18, 14, 16),
+  Widget _buildSection(BuildContext context, String title, List<Song> songs) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '今日已掌握 $_mastered 个考点',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textDark),
-              ),
-              GestureDetector(
-                onTap: _onCheckIn,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: _checkedIn ? AppTheme.primary : AppTheme.primarySoft,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Text(
-                    _checkedIn ? '已打卡' : '打卡',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: _checkedIn ? Colors.white : AppTheme.primary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: _mastered / 10,
-              backgroundColor: const Color(0xFFEEF0F5),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primary),
-              minHeight: 6,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Icon(Icons.repeat, size: 16, color: AppColors.red),
+                const SizedBox(width: 6),
+                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const Spacer(),
+                const Icon(Icons.chevron_right, size: 18, color: AppColors.textGrey),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
-          const Text(
-            '今日目标 10 个 · 今日已打卡',
-            style: TextStyle(fontSize: 11, color: AppTheme.textGrey),
+          const SizedBox(height: 6),
+          Column(
+            children: songs.map((s) => _songTile(context, s)).toList(),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _songTile(BuildContext context, Song song) {
+    final ps = PlayerState.of(context);
+    final isCurrent = ps.current.title == song.title;
+    return ListTile(
+      onTap: () {
+        ps.onPlaySong(song);
+        onOpenPlayer();
+      },
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: song.coverColor, borderRadius: BorderRadius.circular(10)),
+        child: Center(child: Text(song.emoji, style: const TextStyle(fontSize: 22))),
+      ),
+      title: Text(song.title, style: TextStyle(fontSize: 14, fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500, color: isCurrent ? AppColors.red : AppColors.textDark), maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text('${song.artist} · ${song.album}', style: const TextStyle(fontSize: 11, color: AppColors.textGrey), maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Text(song.duration, style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
     );
   }
 }
 
-class _Subject {
+class _Mode {
   final String name;
-  final int done;
-  final int total;
   final IconData icon;
   final Color color;
-  final Color bg;
-  final bool comingSoon;
-  const _Subject(this.name, this.done, this.total, this.icon, this.color, this.bg, {this.comingSoon = false});
+  const _Mode(this.name, this.icon, this.color);
 }
