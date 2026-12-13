@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import '../data.dart';
+import 'music_source.dart';
 
-/// 真实音频播放服务：基于 just_audio，管理播放/暂停/进度/上一首下一首/循环/随机。
-/// 音源为音源返回的合法 URL（默认指向公开测试音频），不破解任何版权保护。
+/// 真实音频播放服务：播放时按歌曲所属音源动态获取真实播放地址再播放。
+/// 不内置任何受版权保护的音频，仅调用用户配置音源返回的合法 URL。
 class AudioService extends ChangeNotifier {
   final AudioPlayer _player = AudioPlayer();
 
@@ -11,6 +12,8 @@ class AudioService extends ChangeNotifier {
   int _index = 0;
   LoopMode _loop = LoopMode.off;
   bool _ready = false;
+  bool _loading = false;
+  String _error = '';
 
   AudioService() {
     _player.playerStateStream.listen((state) {
@@ -25,10 +28,11 @@ class AudioService extends ChangeNotifier {
         notifyListeners();
       }
     });
-    _initQueue(SongLibrary.all, 0, autoPlay: false);
   }
 
   bool get ready => _ready;
+  bool get loading => _loading;
+  String get error => _error;
   bool get isPlaying => _player.playing;
   Song get current => _queue.isNotEmpty ? _queue[_index] : SongLibrary.all.first;
   int get currentIndex => _index;
@@ -41,50 +45,72 @@ class AudioService extends ChangeNotifier {
   Duration get position => _player.position;
   Duration? get duration => _player.duration;
 
-  Future<void> _initQueue(List<Song> songs, int index, {bool autoPlay = true}) async {
-    _queue = List.unmodifiable(songs.isEmpty ? SongLibrary.all : songs);
+  /// 播放队列中第 index 首：动态解析真实 URL。
+  Future<void> _playAt(int index, {bool autoPlay = true}) async {
+    if (_queue.isEmpty) return;
     _index = index.clamp(0, _queue.length - 1);
-    final sources = _queue.map((s) {
-      final url = s.audioUrl.isNotEmpty ? s.audioUrl : '${kAudioBase}1.mp3';
-      return AudioSource.uri(Uri.parse(url));
-    }).toList();
+    final song = _queue[_index];
+    _loading = true;
+    _error = '';
+    notifyListeners();
+
+    String url = song.audioUrl; // 内置演示曲用自带 URL
+    if (song.remoteId.isNotEmpty && song.sourceId.isNotEmpty) {
+      try {
+        final remote = RemoteSong(
+          id: song.remoteId, title: song.title, artist: song.artist,
+          album: song.album, sourceId: song.sourceId,
+          platform: song.sourceId.startsWith('qq') ? 'qq' : 'netease',
+        );
+        url = await MusicSourceService.instance.getPlayUrl(remote);
+      } catch (e) {
+        _error = '获取播放地址失败：$e';
+      }
+    }
+
+    _loading = false;
+    if (url.isEmpty) {
+      _error = _error.isEmpty ? '该音源未返回播放地址（可能需要会员或音源失效）' : _error;
+      notifyListeners();
+      return;
+    }
     try {
-      await _player.setAudioSource(
-        ConcatenatingAudioSource(children: sources),
-        initialIndex: _index,
-      );
+      await _player.setUrl(url);
       _ready = true;
+      if (autoPlay) await _player.play();
     } catch (e) {
+      _error = '播放失败：$e';
       _ready = false;
-      debugPrint('设置音源失败: $e');
     }
     notifyListeners();
-    if (autoPlay) await _player.play();
   }
 
-  /// 播放指定歌曲：已在队列中则定位，否则插到队首播放。
   Future<void> playSong(Song song) async {
-    if (_player.shuffleModeEnabled) await _player.setShuffleModeEnabled(false);
     final i = _queue.indexWhere(
       (s) => s.title == song.title && s.artist == song.artist,
     );
+    if (i >= 0 && i == _index && _ready) {
+      if (!_player.playing) await _player.play();
+      return;
+    }
     if (i >= 0) {
-      if (i == _index) {
-        if (!_player.playing) await _player.play();
-        return;
-      }
-      await _player.seek(Duration.zero, index: i);
-      await _player.play();
+      await _playAt(i);
     } else {
-      await _initQueue([song] + _queue, 0);
+      _queue = [song] + _queue;
+      await _playAt(0);
     }
   }
 
-  /// 整队列播放（歌单/榜单/搜索结果用）。
-  Future<void> playQueue(List<Song> songs, int index) => _initQueue(songs, index);
+  Future<void> playQueue(List<Song> songs, int index) async {
+    _queue = List.unmodifiable(songs.isEmpty ? SongLibrary.all : songs);
+    await _playAt(index);
+  }
 
   Future<void> togglePlay() async {
-    if (!_ready) return;
+    if (!_ready) {
+      if (_queue.isNotEmpty) await _playAt(_index);
+      return;
+    }
     if (_player.playing) {
       await _player.pause();
     } else {
@@ -99,20 +125,29 @@ class AudioService extends ChangeNotifier {
       await _player.play();
       return;
     }
-    await _player.seekToNext();
-    await _player.play();
+    var next = _index + 1;
+    if (next >= _queue.length) {
+      if (_loop == LoopMode.off) {
+        await _player.pause();
+        return;
+      }
+      next = 0;
+    }
+    await _playAt(next);
   }
 
   Future<void> previous() async {
     if (_queue.isEmpty) return;
-    if (_player.position > const Duration(seconds: 3)) {
+    if (_player.position > const Duration(seconds: 3) || _index == 0) {
       await _player.seek(Duration.zero);
       return;
     }
-    await _player.seekToPrevious();
+    await _playAt(_index - 1);
   }
 
-  Future<void> seek(Duration d) async => _player.seek(d);
+  Future<void> seek(Duration d) async {
+    if (_ready) await _player.seek(d);
+  }
 
   void toggleShuffle() {
     _player.setShuffleModeEnabled(!_player.shuffleModeEnabled);
@@ -127,6 +162,21 @@ class AudioService extends ChangeNotifier {
             : LoopMode.off;
     _player.setLoopMode(_loop);
     notifyListeners();
+  }
+
+  /// 当前歌曲的真实歌词（异步，来自音源）。
+  Future<List<LyricLine>> currentLyrics() async {
+    final song = current;
+    if (song.remoteId.isEmpty || song.sourceId.isEmpty) {
+      return song.lyrics.isNotEmpty ? song.lyrics : LyricMatcher.match(song);
+    }
+    final remote = RemoteSong(
+      id: song.remoteId, title: song.title, artist: song.artist,
+      album: song.album, sourceId: song.sourceId,
+      platform: song.sourceId.startsWith('qq') ? 'qq' : 'netease',
+    );
+    final lyrics = await MusicSourceService.instance.getLyrics(remote);
+    return lyrics.isNotEmpty ? lyrics : LyricMatcher.match(song);
   }
 
   @override

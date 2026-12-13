@@ -28,7 +28,7 @@ class MinePage extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('未登录', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+                      Text('未登录', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textDark)),
                       SizedBox(height: 4),
                       Text('登录后同步你的歌单', style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
                     ],
@@ -69,13 +69,13 @@ class MinePage extends StatelessWidget {
 
   Widget _group(List<Widget> children) => Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
         child: Column(children: children),
       );
 
   Widget _tile(IconData icon, String label, VoidCallback onTap) => ListTile(
         leading: Icon(icon, color: AppColors.red, size: 22),
-        title: Text(label, style: const TextStyle(fontSize: 14, color: Colors.white)),
+        title: Text(label, style: const TextStyle(fontSize: 14, color: AppColors.textDark)),
         trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textGrey),
         onTap: onTap,
       );
@@ -132,7 +132,7 @@ class _DownloadPageState extends State<DownloadPage> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       child: ListTile(
                         leading: const CircleAvatar(backgroundColor: AppColors.redSoft, child: Icon(Icons.audiotrack, color: AppColors.red)),
-                        title: Text(name, style: const TextStyle(fontSize: 13, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(name, style: const TextStyle(fontSize: 13, color: AppColors.textDark), maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text('已下载 · $size MB', style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
                         trailing: IconButton(
                           icon: const Icon(Icons.ios_share, color: AppColors.red),
@@ -166,11 +166,11 @@ class StoragePage extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('本机存储', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                const Text('本机存储', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
                 const SizedBox(height: 6),
                 const Text('已用 253.36 GB，共 255.36 GB', style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
                 const SizedBox(height: 10),
@@ -181,9 +181,9 @@ class StoragePage extends StatelessWidget {
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
             child: Column(
-              children: rows.map((r) => ListTile(title: Text(r.label, style: const TextStyle(fontSize: 13, color: Colors.white)), trailing: Text(r.value, style: const TextStyle(fontSize: 12, color: AppColors.textGrey)))).toList(),
+              children: rows.map((r) => ListTile(title: Text(r.label, style: const TextStyle(fontSize: 13, color: AppColors.textDark)), trailing: Text(r.value, style: const TextStyle(fontSize: 12, color: AppColors.textGrey)))).toList(),
             ),
           ),
         ],

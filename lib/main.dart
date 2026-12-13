@@ -10,17 +10,17 @@ import 'pages/settings_sheet.dart';
 
 void main() => runApp(const MelodyApp());
 
-/// Apple Music 风格配色（深色 + 毛玻璃 + 红强调）
+/// 参考截图配色（浅色 + 粉色强调 + 柔和渐变）
 class AppColors {
-  static const red = Color(0xFFFA243C);
-  static const redSoft = Color(0x33FA243C);
-  static const pink = Color(0x33FA243C);
-  static const bg = Color(0xFF000000);
-  static const surface = Color(0xFF1C1C1E);
-  static const surface2 = Color(0xFF2C2C2E);
-  static const textDark = Colors.white;
-  static const textGrey = Color(0xFF8E8E93);
-  static const card = Color(0xFF1C1C1E);
+  static const red = Color(0xFFF52549);
+  static const redSoft = Color(0xFFFFE1E6);
+  static const pink = Color(0xFFFFE1E6);
+  static const bg = Color(0xFFFFFFFF);
+  static const surface = Color(0xFFF5F5F7);
+  static const surface2 = Color(0xFFEEEFF3);
+  static const textDark = Color(0xFF1C1C1E);
+  static const textGrey = Color(0xFF9A9AA2);
+  static const card = Color(0xFFFFFFFF);
 }
 
 /// 全局单例播放服务
@@ -35,19 +35,19 @@ class MelodyApp extends StatelessWidget {
       title: '旋律 · 音乐聚合',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         primaryColor: AppColors.red,
         scaffoldBackgroundColor: AppColors.bg,
         canvasColor: AppColors.bg,
         fontFamily: '.SF Pro Display',
         splashFactory: NoSplash.splashFactory,
-        cardColor: AppColors.surface,
+        cardColor: AppColors.card,
         dividerColor: AppColors.surface2,
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
+          backgroundColor: Colors.white,
           elevation: 0,
-          iconTheme: IconThemeData(color: Colors.white),
-          titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+          iconTheme: IconThemeData(color: AppColors.textDark),
+          titleTextStyle: TextStyle(color: AppColors.textDark, fontSize: 18, fontWeight: FontWeight.w700),
         ),
         pageTransitionsTheme: const PageTransitionsTheme(
           builders: {
@@ -170,39 +170,72 @@ class _MainShellState extends State<MainShell> {
       _TabDef(Icons.account_circle_outlined, '我的'),
     ];
     return Container(
-      decoration: const BoxDecoration(color: Color(0xFF121212)),
+      decoration: const BoxDecoration(color: Colors.white),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           MiniPlayer(onTap: _openPlayer),
           SafeArea(
             top: false,
-            child: SizedBox(
-              height: 58,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: List.generate(tabs.length, (i) {
-                  final active = i == _tab;
-                  return GestureDetector(
-                    onTap: () => setState(() => _tab = i),
-                    behavior: HitTestBehavior.opaque,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(tabs[i].icon, size: 25,
-                          color: active ? AppColors.red : AppColors.textGrey),
-                        const SizedBox(height: 2),
-                        Text(tabs[i].label, style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                          color: active ? AppColors.red : AppColors.textGrey)),
-                      ],
-                    ),
-                  );
-                }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Container(
+                height: 62,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: List.generate(tabs.length, (i) {
+                    final active = i == _tab;
+                    final isCenter = i == 1;
+                    if (isCenter) {
+                      // 中间红色圆形指南针按钮
+                      return GestureDetector(
+                        onTap: () => setState(() => _tab = i),
+                        behavior: HitTestBehavior.opaque,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 34, height: 34,
+                              decoration: BoxDecoration(
+                                color: AppColors.red,
+                                shape: BoxShape.circle,
+                                boxShadow: [BoxShadow(color: AppColors.red.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 3))],
+                              ),
+                              child: const Icon(Icons.explore, color: Colors.white, size: 20),
+                            ),
+                            const SizedBox(height: 3),
+                            Text('探索', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.red)),
+                          ],
+                        ),
+                      );
+                    }
+                    return GestureDetector(
+                      onTap: () => setState(() => _tab = i),
+                      behavior: HitTestBehavior.opaque,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(tabs[i].icon, size: 24,
+                            color: active ? AppColors.textDark : AppColors.textGrey),
+                          const SizedBox(height: 3),
+                          Text(tabs[i].label, style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                            color: active ? AppColors.textDark : AppColors.textGrey)),
+                        ],
+                      ),
+                    );
+                  }),
+                ),
               ),
             ),
           ),
+          const SizedBox(height: 4),
         ],
       ),
     );

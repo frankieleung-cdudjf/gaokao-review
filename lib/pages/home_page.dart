@@ -51,8 +51,8 @@ class HomePage extends StatelessWidget {
             width: 260,
             decoration: BoxDecoration(
               gradient: i == 0
-                  ? const LinearGradient(colors: [Color(0xFF3A3A3C), Color(0xFF1C1C1E)])
-                  : const LinearGradient(colors: [Color(0xFF6E1B22), Color(0xFF2C0A0D)]),
+                  ? const LinearGradient(colors: [Color(0xFFE8E8EC), Color(0xFFF5F5F7)])
+                  : const LinearGradient(colors: [Color(0xFFF8C9C9), Color(0xFFF0A0A8)]),
             ),
             child: Stack(
               children: [
@@ -64,7 +64,7 @@ class HomePage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (i == 1) const Text('APPLE MUSIC 精选', style: TextStyle(color: Colors.white60, fontSize: 10, letterSpacing: 1)),
+                      if (i == 1) const Text('为你推荐', style: TextStyle(color: AppColors.red, fontSize: 10, letterSpacing: 1)),
                       Text(i == 1 ? '每日推荐' : '为你精选', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
                     ],
                   ),
@@ -101,7 +101,7 @@ class HomePage extends StatelessWidget {
           Row(children: const [
             Icon(Icons.music_note, size: 17, color: AppColors.red),
             SizedBox(width: 6),
-            Text('听歌模式', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+            Text('听歌模式', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textDark)),
           ]),
           const SizedBox(height: 14),
           GridView.count(
@@ -132,7 +132,7 @@ class HomePage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Text(m.name, style: const TextStyle(fontSize: 10, color: Colors.white70), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(m.name, style: const TextStyle(fontSize: 10, color: AppColors.textGrey), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               );
@@ -156,7 +156,7 @@ class HomePage extends StatelessWidget {
               children: [
                 Icon(Icons.music_note, size: 16, color: AppColors.red),
                 const SizedBox(width: 6),
-                Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
+                Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textDark)),
                 const Spacer(),
                 const Icon(Icons.chevron_right, size: 18, color: AppColors.textGrey),
               ],
@@ -185,7 +185,7 @@ class HomePage extends StatelessWidget {
       ),
       title: Text(song.title, style: TextStyle(fontSize: 14,
         fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
-        color: isCurrent ? AppColors.red : Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+        color: isCurrent ? AppColors.red : AppColors.textDark), maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text('${song.artist} · ${song.album}', style: const TextStyle(fontSize: 11, color: AppColors.textGrey), maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: isCurrent
           ? const Icon(Icons.equalizer, color: AppColors.red, size: 18)

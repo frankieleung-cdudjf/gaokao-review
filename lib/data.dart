@@ -60,6 +60,8 @@ class Song {
   final String emoji;
   final String audioUrl;
   final List<LyricLine> lyrics;
+  final String remoteId;  // 平台歌曲ID（真实音源用）
+  final String sourceId;  // 音源ID（真实音源用）
 
   const Song({
     required this.title,
@@ -70,6 +72,8 @@ class Song {
     required this.emoji,
     this.audioUrl = '',
     this.lyrics = const [],
+    this.remoteId = '',
+    this.sourceId = '',
   });
 }
 

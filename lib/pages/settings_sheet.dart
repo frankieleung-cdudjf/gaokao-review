@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../main.dart';
+import '../services/music_source.dart';
 
 class SettingsSheet extends StatefulWidget {
   const SettingsSheet({Key? key}) : super(key: key);
@@ -49,7 +50,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
               child: Row(
                 children: [
-                  const Text('设置', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
+                  const Text('设置', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textDark)),
                   const Spacer(),
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
@@ -142,7 +143,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   Widget _menuTile(IconData icon, String label, VoidCallback onTap) => ListTile(
         leading: Icon(icon, color: AppColors.red, size: 20),
-        title: Text(label, style: const TextStyle(fontSize: 13, color: Colors.white)),
+        title: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textDark)),
         trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textGrey),
         onTap: onTap,
       );
@@ -151,13 +152,13 @@ class _SettingsSheetState extends State<SettingsSheet> {
     bool value = initial;
     return StatefulBuilder(builder: (context, setS) => ListTile(
       leading: const Icon(Icons.auto_awesome, color: AppColors.red, size: 20),
-      title: Text(label, style: const TextStyle(fontSize: 13, color: Colors.white)),
+      title: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textDark)),
       trailing: Switch(value: value, onChanged: (v) => setS(() => value = v), activeColor: AppColors.red),
     ));
   }
 }
 
-/// 自定义源管理页
+/// 自定义源管理页 —— 真实音源配置（可导入/启用/停用）
 class SourceManagePage extends StatefulWidget {
   const SourceManagePage({Key? key}) : super(key: key);
   @override
@@ -165,62 +166,111 @@ class SourceManagePage extends StatefulWidget {
 }
 
 class _SourceManagePageState extends State<SourceManagePage> {
-  final List<_SourceItem> _items = [
-    _SourceItem('长青 SVIP 源（二次修改复刻版）', 'v1.2.0 · 网易云 · QQ音乐 · 酷狗 · 解锁最高音质'),
-    _SourceItem('长青 SVIP 源', 'v1.3.0 · SVIP'),
-    _SourceItem('非菜刀', 'v5 · 群主要求请勿传播站名'),
-    _SourceItem('fish_music', 'v1.10.0 · 大盘鸡小鱼'),
-    _SourceItem('Hello World', 'v260925 · hello world'),
-    _SourceItem('幻音音源', 'v3 · 网易云 · QQ音乐 · 酷狗'),
-    _SourceItem('HYWmusic_公益版', 'v1.2.0 · Ryn'),
-  ];
+  final _svc = MusicSourceService.instance;
+  final _importCtrl = TextEditingController();
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('自定义源管理'), backgroundColor: AppColors.bg, elevation: 0, leading: IconButton(icon: const Icon(Icons.arrow_back, color: AppColors.textDark), onPressed: () => Navigator.pop(context))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ..._items.map((s) => StatefulBuilder(builder: (context, setS) => Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Text(s.desc, style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
-                    ],
-                  ),
-                ),
-                Switch(value: s.on, activeColor: AppColors.red, onChanged: (v) => setS(() => s.on = v)),
-              ],
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), duration: const Duration(seconds: 2)));
+  }
+
+  void _showImportDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('导入音源配置', style: TextStyle(color: Colors.white, fontSize: 17)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('粘贴音源 JSON 配置（支持数组）。字段：id/name/searchUrl/playlistUrl/songUrlUrl/lyricUrl/platform',
+              style: TextStyle(color: AppColors.textGrey, fontSize: 11)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _importCtrl,
+              maxLines: 6,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+              decoration: InputDecoration(
+                hintText: '[{"id":"x","name":"我的音源","platform":"netease","searchUrl":"...","songUrlUrl":"...","lyricUrl":"..."}]',
+                hintStyle: const TextStyle(color: AppColors.textGrey, fontSize: 10),
+                filled: true, fillColor: AppColors.surface2,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+              ),
             ),
-          ))),
-          const SizedBox(height: 10),
-          ListTile(leading: const Icon(Icons.wifi_find, color: AppColors.red), title: const Text('检测延迟', style: TextStyle(fontSize: 13, color: Colors.white)), onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('音源连通性检测：需配置音源接口后可用'), duration: Duration(seconds: 2)));
-          }),
-          ListTile(leading: const Icon(Icons.folder_open, color: AppColors.red), title: const Text('本地导入', style: TextStyle(fontSize: 13, color: Colors.white)), onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('本地导入：请选择合规的音源配置文件'), duration: Duration(seconds: 2)));
-          }),
-          ListTile(leading: const Icon(Icons.link, color: AppColors.red), title: const Text('在线导入', style: TextStyle(fontSize: 13, color: Colors.white)), onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('在线导入：请输入合规音源地址'), duration: Duration(seconds: 2)));
-          }),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+          TextButton(onPressed: () {
+            try {
+              final n = _svc.importSources(_importCtrl.text);
+              Navigator.pop(context);
+              setState(() {});
+              _toast(n > 0 ? '成功导入 $n 个音源' : '未识别到有效音源');
+            } catch (e) {
+              _toast('导入失败：JSON 格式错误');
+            }
+          }, child: const Text('导入', style: TextStyle(color: AppColors.red))),
         ],
       ),
     );
   }
-}
 
-class _SourceItem {
-  final String name;
-  final String desc;
-  bool on;
-  _SourceItem(this.name, this.desc, {this.on = true});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('音源管理'),
+        leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.pop(context)),
+        actions: [
+          IconButton(icon: const Icon(Icons.ios_share, color: Colors.white), tooltip: '导出配置',
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: _svc.exportSourcesJson()));
+              _toast('音源配置已复制到剪贴板');
+            }),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(12)),
+            child: const Text('音源 = 一组公开 HTTP 接口模板（搜索/歌单/播放/歌词）。启用后搜索与播放会真实调用这些接口。仅获取公开元数据与音源返回的合法播放地址，不破解任何版权保护。',
+              style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.5)),
+          ),
+          const SizedBox(height: 16),
+          const Padding(padding: EdgeInsets.only(left: 4, bottom: 8),
+            child: Text('已配置音源', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700))),
+          ..._svc.sources.map((src) => Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              CircleAvatar(radius: 16, backgroundColor: Colors.grey.shade800,
+                child: Text(src.name[0], style: const TextStyle(color: Colors.white, fontSize: 13))),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(src.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                const SizedBox(height: 3),
+                Text('${src.platform} · 搜索${src.searchUrl.isNotEmpty ? "✓" : "✗"} 播放${src.songUrlUrl.isNotEmpty ? "✓" : "✗"} 歌词${src.lyricUrl.isNotEmpty ? "✓" : "✗"}',
+                  style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
+              ])),
+              Switch(value: src.enabled, activeColor: AppColors.red,
+                onChanged: (v) => setState(() => src.enabled = v)),
+            ]),
+          )).toList(),
+          const SizedBox(height: 10),
+          ListTile(leading: const Icon(Icons.content_paste, color: AppColors.red),
+            title: const Text('从剪贴板导入音源 JSON', style: TextStyle(fontSize: 13, color: Colors.white)),
+            onTap: _showImportDialog),
+          ListTile(leading: const Icon(Icons.wifi_find, color: AppColors.red),
+            title: const Text('检测已启用音源', style: TextStyle(fontSize: 13, color: Colors.white)),
+            onTap: () async {
+              final r = await _svc.search('测试');
+              _toast('音源连通性：${r.isEmpty ? "无响应，请检查接口" : "正常，返回 ${r.length} 条"}');
+            }),
+        ],
+      ),
+    );
+  }
 }

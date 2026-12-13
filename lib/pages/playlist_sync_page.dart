@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
 import '../data.dart';
+import '../services/music_source.dart';
+import '../services/audio_service.dart';
+import '../widgets/apple_motion.dart';
 
 class PlaylistSyncPage extends StatefulWidget {
   const PlaylistSyncPage({Key? key}) : super(key: key);
@@ -11,167 +14,109 @@ class PlaylistSyncPage extends StatefulWidget {
 
 class _PlaylistSyncPageState extends State<PlaylistSyncPage> {
   final TextEditingController _link = TextEditingController();
-  String _platform = '网易云音乐';
+  List<RemoteSong> _result = [];
+  bool _loading = false;
   bool _synced = false;
 
-  static const List<String> _platforms = ['网易云音乐', 'QQ音乐', '酷狗音乐', '酷我音乐'];
-  static const Map<String, Color> _platformColors = {
-    '网易云音乐': Color(0xFFE8443F),
-    'QQ音乐': Color(0xFF2EB872),
-    '酷狗音乐': Color(0xFF2C7BE5),
-    '酷我音乐': Color(0xFFFF8C00),
-  };
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), duration: const Duration(seconds: 2)));
+  }
 
-  // 演示：模拟歌单元数据（仅歌名/歌手，不含音频），部分被音源覆盖
-  final List<_SyncSong> _result = [
-    _SyncSong('起风了', '买辣椒也用券', true),
-    _SyncSong('晴天', '周杰伦', true),
-    _SyncSong('孤勇者', '陈奕迅', true),
-    _SyncSong('某独立音乐人作品', '独立音乐人', false),
-    _SyncSong('稻香', '周杰伦', true),
-    _SyncSong('小众现场版', '未收录歌手', false),
-  ];
-
-  void _doSync() {
-    if (_link.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请先粘贴歌单链接')));
+  Future<void> _doSync() async {
+    final link = _link.text.trim();
+    if (link.isEmpty) {
+      _toast('请先粘贴歌单分享链接');
       return;
     }
-    setState(() => _synced = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已从$_platform解析歌单，匹配到 ${_result.where((s) => s.covered).length} 首可播放'), duration: const Duration(seconds: 2)),
-    );
+    setState(() { _loading = true; _synced = false; });
+    final songs = await MusicSourceService.instance.parsePlaylist(link);
+    if (mounted) {
+      setState(() { _result = songs; _loading = false; _synced = true; });
+      if (songs.isEmpty) {
+        _toast('未能解析该链接，请确认是网易云歌单链接且格式正确');
+      } else {
+        _toast('真实解析成功：${songs.length} 首曲目');
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final covered = _result.where((s) => s.covered).length;
     return Scaffold(
       appBar: AppBar(
         title: const Text('歌单同步'),
-        backgroundColor: AppColors.surface,
-        elevation: 0,
         leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.pop(context)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(14)),
+            child: const Text('粘贴网易云歌单分享链接，真实解析歌单曲目（仅公开元数据）。播放由已启用音源提供，点击曲目即可播放。全程不下载受版权保护的音频文件。',
+              style: TextStyle(fontSize: 11, color: Colors.white70, height: 1.5)),
+          ),
+          const SizedBox(height: 16),
+          const Text('歌单链接', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _link,
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+            decoration: InputDecoration(
+              hintText: '例如：https://music.163.com/playlist?id=864122087',
+              hintStyle: const TextStyle(color: AppColors.textGrey, fontSize: 11),
+              filled: true, fillColor: AppColors.surface2,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+          ),
+          const SizedBox(height: 14),
+          PressScale(
+            onTap: _doSync,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(14)),
+              child: Center(child: _loading
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                : const Text('真实解析并同步歌单', style: TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w700))),
+            ),
+          ),
+          const SizedBox(height: 24),
+          if (_synced) ...[
+            Row(children: [
+              const Text('同步结果', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+              const Spacer(),
+              Text('${_result.length} 首', style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+            ]),
+            const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(14)),
-              child: const Text(
-                '粘贴各平台歌单分享链接，同步歌单列表（仅歌名/歌手等公开信息）。播放由已启用的音源提供，音源未覆盖的歌曲会置灰。全程不下载、不传播受版权保护的音频文件。',
-                style: TextStyle(fontSize: 11, color: Colors.white70, height: 1.5),
-              ),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+              child: Column(children: _result.map((s) => _songRow(s)).toList()),
             ),
-            const SizedBox(height: 16),
-            const Text('选择平台', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 10,
-              children: _platforms.map((p) {
-                final active = p == _platform;
-                return ChoiceChip(
-                  label: Text(p, style: TextStyle(fontSize: 12, color: active ? Colors.white : Colors.white70)),
-                  selected: active,
-                  selectedColor: _platformColors[p],
-                  backgroundColor: AppColors.surface,
-                  onSelected: (_) => setState(() => _platform = p),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-            const Text('歌单链接', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _link,
-              decoration: InputDecoration(
-                hintText: '粘贴 ${_platform} 歌单分享链接',
-                filled: true,
-                fillColor: AppColors.surface2,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              ),
-            ),
-            const SizedBox(height: 14),
-            GestureDetector(
-              onTap: _doSync,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(14)),
-                child: const Center(child: Text('解析并同步歌单', style: TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w700))),
-              ),
-            ),
-            const SizedBox(height: 24),
-            if (_synced) ...[
-              Row(
-                children: [
-                  const Text('同步结果', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-                  const Spacer(),
-                  Text('可播放 $covered / ${_result.length}', style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
-                child: Column(
-                  children: _result.map((s) => _songRow(s)).toList(),
-                ),
-              ),
-            ] else
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 50),
-                child: const Center(child: Icon(Icons.queue_music, size: 50, color: Color(0xFFDDDDE3))),
-              ),
-          ],
-        ),
+          ] else
+            const Padding(padding: EdgeInsets.symmetric(vertical: 50),
+              child: Center(child: Icon(Icons.queue_music, size: 50, color: AppColors.textGrey))),
+        ]),
       ),
     );
   }
 
-  Widget _songRow(_SyncSong s) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: s.covered ? AppColors.redSoft : AppColors.surface2,
-        child: Icon(Icons.music_note, color: s.covered ? AppColors.red : Colors.grey, size: 18),
+  Widget _songRow(RemoteSong s) {
+    return PressScale(
+      onTap: () async {
+        final lyrics = await MusicSourceService.instance.getLyrics(s);
+        await audioService.playSong(s.toSong(audioUrl: '', lyrics: lyrics));
+        if (!mounted) return;
+        Navigator.of(context).pop();
+      },
+      child: ListTile(
+        leading: CircleAvatar(backgroundColor: AppColors.surface2,
+          child: const Icon(Icons.music_note, color: AppColors.red, size: 18)),
+        title: Text(s.title, style: const TextStyle(fontSize: 13, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(s.artist, style: const TextStyle(fontSize: 10, color: AppColors.textGrey), maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: const Icon(Icons.play_circle_outline, color: AppColors.red, size: 22),
       ),
-      title: Text(
-        s.title,
-        style: TextStyle(fontSize: 13, color: s.covered ? Colors.white : Colors.grey),
-      ),
-      subtitle: Text(
-        s.artist,
-        style: TextStyle(fontSize: 10, color: s.covered ? AppColors.textGrey : Colors.grey),
-      ),
-      trailing: s.covered
-          ? const Icon(Icons.play_circle_outline, color: AppColors.red, size: 22)
-          : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(10)),
-              child: const Text('音源未覆盖', style: TextStyle(fontSize: 9, color: Colors.grey)),
-            ),
-      onTap: s.covered
-          ? () {
-              // 真实播放：优先匹配曲库同名歌曲，否则用可播放的示例音源构造。
-              final matched = SongLibrary.all.indexWhere((x) => x.title == s.title);
-              final song = matched >= 0
-                  ? SongLibrary.all[matched]
-                  : Song(title: s.title, artist: s.artist, album: '同步歌单', duration: '--:--',
-                      coverColor: const Color(0xFF6C7A89), emoji: '🎵',
-                      audioUrl: '${kAudioBase}1.mp3', lyrics: kLyricsA);
-              audioService.playSong(song);
-              Navigator.of(context).pop(); // 回到主界面，播放条已更新
-            }
-          : null,
     );
   }
-}
-
-class _SyncSong {
-  final String title;
-  final String artist;
-  final bool covered;
-  const _SyncSong(this.title, this.artist, this.covered);
 }
